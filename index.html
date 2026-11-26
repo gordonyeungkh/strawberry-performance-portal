@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guest Experience Performance Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Power BI report look: dark app bar, grey canvas, white visual tiles, default Power BI data colours */
+  --bar: #252423;
+  --canvas: #eaeaea;
+  --tile: #ffffff;
+  --ink: #252423;
+  --muted: #605e5c;
+  --line: #e1dfdd;
+  --accent: #f2c811;
+  --pos: #118dff;
+  --neg: #e66c37;
+  --navy: #12239e;
+  --font: "Segoe UI", "Open Sans", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 13px; }
+.appbar { background: var(--bar); color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 48px; }
+.appbar .logo { width: 22px; height: 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; align-items: end; }
+.appbar .logo i { display: block; background: var(--accent); border-radius: 1px; }
+.appbar .logo i:nth-child(1) { height: 9px; } .appbar .logo i:nth-child(2) { height: 15px; } .appbar .logo i:nth-child(3) { height: 22px; }
+.appbar h1 { font-size: 15px; font-weight: 600; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar .tag { margin-left: auto; font-size: 11px; border: 1px solid #8a8886; color: #f3f2f1; border-radius: 2px; padding: 3px 8px; white-space: nowrap; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 236px; min-height: calc(100% - 48px); }
+main { padding: 16px 16px 72px; min-width: 0; }
+aside { background: #f3f2f1; border-left: 1px solid var(--line); padding: 14px; }
+aside h2 { font-size: 14px; margin: 0; font-weight: 600; }
+aside summary { cursor: pointer; margin-bottom: 12px; list-style: none; }
+aside summary::-webkit-details-marker { display: none; }
+.fgroup { background: #fff; border: 1px solid var(--line); border-radius: 2px; padding: 10px; margin-bottom: 10px; }
+.fgroup h3 { font-size: 12px; margin: 0 0 8px; font-weight: 600; }
+.fgroup label { display: flex; align-items: center; gap: 6px; padding: 3px 0; cursor: pointer; }
+.fgroup select { width: 100%; font: inherit; padding: 4px; border: 1px solid #8a8886; border-radius: 2px; background: #fff; }
+.fgroup button.link { background: none; border: none; color: var(--pos); font: inherit; padding: 0; cursor: pointer; font-size: 12px; }
+.pagehead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
+.pagehead h2 { font-size: 20px; font-weight: 600; margin: 0; }
+.pagehead p { margin: 0; color: var(--muted); }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.tile { background: var(--tile); padding: 12px 14px; min-width: 0; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.tile h3 { font-size: 13px; font-weight: 600; margin: 0 0 2px; }
+.tile .sub { color: var(--muted); font-size: 11.5px; margin: 0 0 8px; }
+.s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s12 { grid-column: span 12; } .s2 { grid-column: span 2; }
+.kpi { display: flex; flex-direction: column; justify-content: center; min-height: 92px; }
+.kpi .v { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.kpi .l { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.kpi .d { font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.down { color: #c4314b; } .up { color: #107c10; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: var(--font); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; font-size: 12px; border-bottom: 1px solid #8a8886; padding: 6px 6px; white-space: nowrap; }
+td { border-bottom: 1px solid var(--line); padding: 6px 6px; vertical-align: top; }
+td.num, th.num { text-align: right; }
+tr.click { cursor: pointer; } tr.click:hover td { background: #f3f2f1; }
+.tscroll { overflow-x: auto; }
+.chip { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; margin: 1px 2px 1px 0; white-space: nowrap; }
+.chip.p { background: #dcecff; color: #0b5cad; } .chip.n { background: #fbe3d8; color: #a4401a; }
+.stars { color: #c8a900; letter-spacing: 1px; white-space: nowrap; }
+.flag { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 2px; background: #fde7e9; color: #a4262c; margin-left: 4px; }
+.flag.good { background: #dff6dd; color: #107c10; }
+.bar { position: relative; height: 8px; background: #f3f2f1; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--pos); }
+.tabs { position: fixed; left: 0; right: 236px; bottom: 0; background: #fff; border-top: 1px solid var(--line); display: flex; overflow-x: auto; z-index: 5; }
+.tabs a { padding: 12px 16px; color: var(--muted); text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; font-weight: 600; font-size: 12.5px; }
+.tabs a:hover { background: #f3f2f1; color: var(--ink); }
+.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); background: #faf9f8; }
+.tabs a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, tr.click:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
+.page { display: none; } .page.on { display: block; }
+.note { color: var(--muted); font-size: 11.5px; margin-top: 12px; max-width: 900px; }
+#tip { position: fixed; pointer-events: none; background: #fff; color: var(--ink); border: 1px solid var(--line); box-shadow: 0 4px 12px rgba(0,0,0,.18); padding: 6px 9px; font-size: 12px; max-width: 280px; display: none; z-index: 20; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; background: var(--c); border-radius: 50%; }
+.hm td { text-align: center; font-size: 12px; padding: 6px 4px; border: 1px solid #fff; }
+.hm th { font-size: 11px; white-space: normal; text-align: center; vertical-align: bottom; border-bottom: none; }
+.hm th:first-child, .hm td:first-child { text-align: left; white-space: nowrap; }
+.empty { color: var(--muted); padding: 24px 0; text-align: center; }
+@media (max-width: 980px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  aside { border-left: none; border-bottom: 1px solid var(--line); order: -1; padding: 10px 16px; }
+  aside summary { margin: 0; } aside summary h2::after { content: " ▾"; color: var(--muted); }
+  #fdet[open] summary { margin-bottom: 10px; }
+  .tabs { right: 0; }
+  .s2, .s3 { grid-column: span 6; } .s4, .s5, .s6, .s7, .s8 { grid-column: span 12; }
+}
+@media (max-width: 480px) { .s3 { grid-column: span 12; } .s2 { grid-column: span 6; } .kpi .v { font-size: 24px; } .appbar .tag { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1>Guest Experience Performance · Strawberry hotels (public review sample)</h1>
+  <span class="tag">Mock-up · Tripadvisor data read 25 Nov 2026</span>
+</header>
+<div class="wrap">
+<main>
+  <section class="page" id="p-overview" data-title="Overview">
+    <div class="pagehead"><h2>Overview</h2><p id="ov-scope"></p></div>
+    <div class="grid">
+      <div class="tile kpi s2"><div class="v" id="k-hotels"></div><div class="l">Hotels</div></div>
+      <div class="tile kpi s2"><div class="v" id="k-reviews"></div><div class="l">Reviews coded</div></div>
+      <div class="tile kpi s2"><div class="v" id="k-latest"></div><div class="l">Avg rating, latest 10 per hotel</div><div class="d" id="k-gap"></div></div>
+      <div class="tile kpi s2"><div class="v" id="k-life"></div><div class="l">Avg lifetime Tripadvisor rating</div></div>
+      <div class="tile kpi s2"><div class="v" id="k-low"></div><div class="l">Share of 1–2★ reviews</div></div>
+      <div class="tile kpi s2"><div class="v" id="k-five"></div><div class="l">Share of 5★ reviews</div></div>
+      <div class="tile s7"><h3>What guests praise and criticise</h3><p class="sub">Reviews mentioning each theme, positive (right) and negative (left)</p><div class="legend"><span style="--c:var(--neg)">Negative</span><span style="--c:var(--pos)">Positive</span></div><div id="v-themes"></div></div>
+      <div class="tile s5"><h3>Average rating by brand level</h3><p class="sub">Bar = latest 10 reviews per hotel · tick = lifetime rating</p><div id="v-brandbar"></div></div>
+      <div class="tile s5"><h3>Rating distribution</h3><p class="sub">Coded reviews by star rating</p><div id="v-dist"></div></div>
+      <div class="tile s7"><h3>Hotels to look at first</h3><p class="sub">Largest drop from lifetime rating to the latest 10 reviews. Click a hotel to open it.</p><div class="tscroll" id="v-attn"></div></div>
+    </div>
+  </section>
+
+  <section class="page" id="p-brands" data-title="Brand comparison">
+    <div class="pagehead"><h2>Brand comparison</h2><p>Six brand levels compared on the same reviews and Tripadvisor sub-ratings</p></div>
+    <div class="grid">
+      <div class="tile s12"><h3>Brand scorecard</h3><p class="sub">Averages across the hotels in each level. Shading shows best (blue) to worst (orange) in each column.</p><div class="tscroll" id="v-scorecard"></div></div>
+      <div class="tile s12"><h3>Theme heatmap: net sentiment per 10 reviews</h3><p class="sub">Positive minus negative mentions for every 10 reviews. Blue is a strength, orange a weakness.</p><div class="tscroll" id="v-heat"></div></div>
+    </div>
+  </section>
+
+  <section class="page" id="p-recent" data-title="Recent vs historic">
+    <div class="pagehead"><h2>Recent vs historic</h2><p>Is the latest guest experience in line with each hotel's long-run reputation?</p></div>
+    <div class="grid">
+      <div class="tile s7"><h3>Latest 10 reviews against lifetime rating</h3><p class="sub">Dots below the band have fallen further than ten reviews' normal variation (±0.7, about two standard errors)</p><div class="legend" id="lg-scatter"></div><div id="v-scatter"></div></div>
+      <div class="tile s5"><h3>Gap by hotel</h3><p class="sub">Latest-10 average minus lifetime rating. Click a hotel to open it.</p><div class="tscroll" id="v-gaptable"></div></div>
+    </div>
+  </section>
+
+  <section class="page" id="p-hotel" data-title="Hotel drill-down">
+    <div class="pagehead"><h2 id="hd-name">Hotel drill-down</h2><p id="hd-meta"></p></div>
+    <div class="grid">
+      <div class="tile s3"><h3>Hotel</h3><p class="sub">Choose a hotel in the current filter</p><select id="hd-select" aria-label="Choose hotel"></select><p class="note" id="hd-link"></p></div>
+      <div class="tile kpi s3"><div class="v" id="hk-latest"></div><div class="l">Avg of latest 10 reviews</div><div class="d" id="hk-gap"></div></div>
+      <div class="tile kpi s3"><div class="v" id="hk-life"></div><div class="l">Lifetime Tripadvisor rating</div><div class="d" id="hk-n"></div></div>
+      <div class="tile kpi s3"><div class="v" id="hk-low"></div><div class="l">1–2★ among latest 10</div></div>
+      <div class="tile s5"><h3>Tripadvisor sub-ratings</h3><p class="sub">Bar = this hotel · tick = average of hotels in the filter</p><div id="v-subs"></div></div>
+      <div class="tile s7"><h3>Themes in the latest reviews</h3><p class="sub">Positive (right) and negative (left) mentions</p><div id="v-hthemes"></div></div>
+      <div class="tile s12"><h3>Coded reviews</h3><p class="sub">The first 10 reviews shown on Tripadvisor under default sort, as coded for this analysis</p><div class="tscroll" id="v-hreviews"></div></div>
+    </div>
+  </section>
+
+  <section class="page" id="p-drivers" data-title="Drivers">
+    <div class="pagehead"><h2>Drivers of bad reviews</h2><p>What goes wrong in 1–2★ reviews compared with 3–4★ reviews</p></div>
+    <div class="grid">
+      <div class="tile kpi s3"><div class="v" id="dk-ops"></div><div class="l">of 1–2★ reviews describe a people or process failure</div></div>
+      <div class="tile kpi s3"><div class="v" id="dk-staff"></div><div class="l">of 1–2★ reviews criticise staff</div></div>
+      <div class="tile kpi s3"><div class="v" id="dk-staffmid"></div><div class="l">of 3–4★ reviews criticise staff</div></div>
+      <div class="tile kpi s3"><div class="v" id="dk-room"></div><div class="l">of 3–4★ reviews criticise the room</div></div>
+      <div class="tile s12"><h3>Share of reviews with a negative mention, by star rating</h3><p class="sub">Service themes separate the worst reviews from the rest; room themes cost a star, not three</p><div class="legend"><span style="--c:var(--neg)">1–2★ reviews</span><span style="--c:#a19f9d">3–4★ reviews</span></div><div id="v-drivers"></div></div>
+    </div>
+  </section>
+  <p class="note">Mock-up built by Gordon Yeung as an example for a job application; not an official Strawberry report. Data: the first 10 Tripadvisor reviews per hotel under default sort (9 for Selma Spa), coded by theme and sentiment, plus lifetime ratings and sub-ratings shown on each hotel page on 25 November 2026. Ten reviews per hotel is an early signal, not a verdict.</p>
+</main>
+<aside aria-label="Filters"><details id="fdet" open><summary><h2 style="display:inline">Filters</h2></summary>
+  <div class="fgroup"><h3>Country</h3><div id="f-country"></div></div>
+  <div class="fgroup"><h3>Brand level</h3><div id="f-level"></div></div>
+  <div class="fgroup"><h3>Segment</h3><select id="f-segment" aria-label="Segment"></select></div>
+  <div class="fgroup"><button class="link" id="f-reset" type="button">Reset all filters</button></div>
+</details></aside>
+</div>
+<nav class="tabs" id="tabs" aria-label="Report pages"></nav>
+<div id="tip" role="tooltip"></div>
+<script>
+const HOTELS=[{"key": "The Hub", "name": "Clarion Hotel The Hub", "level": "Clarion", "country": "Norway", "city": "Oslo", "segment": "City centre", "life": 4.0, "nrev": 1599, "loc": 4.7, "rooms": 4.1, "value": 3.9, "clean": 4.5, "service": 4.1, "sleep": 4.2, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g190479-d15579685-Reviews-Clarion_Hotel_The_Hub-Oslo_Eastern_Norway.html"}, {"key": "Sign", "name": "Clarion Hotel Sign", "level": "Clarion", "country": "Sweden", "city": "Stockholm", "segment": "City centre", "life": 4.0, "nrev": 5271, "loc": 4.6, "rooms": 4.2, "value": 4.0, "clean": 4.4, "service": 4.2, "sleep": 4.3, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g189852-d677299-Reviews-Clarion_Hotel_Sign-Stockholm.html"}, {"key": "Post", "name": "Clarion Hotel Post", "level": "Clarion", "country": "Sweden", "city": "Gothenburg", "segment": "City centre", "life": 4.1, "nrev": 5023, "loc": 4.8, "rooms": 4.3, "value": 4.2, "clean": 4.4, "service": 4.3, "sleep": 4.4, "url": "https://www.tripadvisor.com/Hotel_Review-g189894-d2516390-Reviews-Clarion_Post_Hotel-Gothenburg_Vastra_Gotaland_County_West_Coast.html"}, {"key": "CPH Airport", "name": "Clarion Hotel Copenhagen Airport", "level": "Clarion", "country": "Denmark", "city": "Kastrup", "segment": "Airport", "life": 4.3, "nrev": 4496, "loc": 4.6, "rooms": 4.5, "value": 3.9, "clean": 4.6, "service": 4.4, "sleep": 4.5, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g2555539-d227150-Reviews-Clarion_Hotel_Copenhagen_Airport-Kastrup_Taarnby_Municipality_Copenhagen_Region_Zealan.html"}, {"key": "Helsinki", "name": "Clarion Hotel Helsinki", "level": "Clarion", "country": "Finland", "city": "Helsinki", "segment": "City centre", "life": 4.0, "nrev": 1340, "loc": 4.2, "rooms": 4.1, "value": 3.8, "clean": 4.4, "service": 4.0, "sleep": 4.4, "url": "https://www.tripadvisor.com/Hotel_Review-g189934-d9810206-Reviews-Clarion_Hotel_Helsinki-Helsinki_Uusimaa.html"}, {"key": "Aviapolis", "name": "Clarion Hotel Aviapolis", "level": "Clarion", "country": "Finland", "city": "Vantaa", "segment": "Airport", "life": 4.4, "nrev": 557, "loc": 4.5, "rooms": 4.6, "value": 4.3, "clean": 4.7, "service": 4.5, "sleep": 4.5, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g226906-d10128298-Reviews-Clarion_Hotel_Aviapolis-Vantaa_Uusimaa.html"}, {"key": "Bastion", "name": "Home Hotel Bastion", "level": "Home", "country": "Norway", "city": "Oslo", "segment": "City centre", "life": 4.2, "nrev": 1726, "loc": 4.2, "rooms": 4.0, "value": 4.2, "clean": 4.4, "service": 4.5, "sleep": 4.3, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g190479-d574418-Reviews-Home_Hotel_Bastion-Oslo_Eastern_Norway.html"}, {"key": "Havnekontoret", "name": "Home Hotel Havnekontoret", "level": "Home", "country": "Norway", "city": "Bergen", "segment": "City centre", "life": 4.3, "nrev": 1834, "loc": 4.8, "rooms": 4.3, "value": 4.1, "clean": 4.5, "service": 4.4, "sleep": 4.5, "url": "https://www.tripadvisor.com/Hotel_Review-g190502-d603845-Reviews-Home_Hotel_Havnekontoret-Bergen_Hordaland_Western_Norway.html"}, {"key": "Wellington", "name": "Home Hotel Wellington", "level": "Home", "country": "Sweden", "city": "Stockholm", "segment": "City centre", "life": 4.4, "nrev": 1025, "loc": 4.7, "rooms": 4.2, "value": 4.1, "clean": 4.6, "service": 4.6, "sleep": 4.4, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g189852-d237663-Reviews-Home_Hotel_Wellington-Stockholm.html"}, {"key": "Odin", "name": "Home Hotel Odin", "level": "Home", "country": "Sweden", "city": "Gothenburg", "segment": "City centre", "life": 4.3, "nrev": 1747, "loc": 4.6, "rooms": 4.5, "value": 4.3, "clean": 4.6, "service": 4.5, "sleep": 4.3, "url": "https://www.tripadvisor.com/Hotel_Review-g189894-d321049-Reviews-Home_Hotel_Odin-Gothenburg_Vastra_Gotaland_County_West_Coast.html"}, {"key": "Strawberry Arena", "name": "Quality Hotel Strawberry Arena", "level": "Quality", "country": "Sweden", "city": "Solna", "segment": "Arena and events", "life": 4.3, "nrev": 2457, "loc": 4.3, "rooms": 4.5, "value": 4.4, "clean": 4.7, "service": 4.5, "sleep": 4.6, "url": "https://www.tripadvisor.com/Hotel_Review-g670665-d4546296-Reviews-Quality_Hotel_Strawberry_Arena-Solna.html"}, {"key": "Globe", "name": "Quality Hotel Globe", "level": "Quality", "country": "Sweden", "city": "Stockholm", "segment": "Arena and events", "life": 3.9, "nrev": 2787, "loc": 4.2, "rooms": 4.0, "value": 3.9, "clean": 4.2, "service": 4.2, "sleep": 4.2, "url": "https://www.tripadvisor.com/Hotel_Review-g189852-d206395-Reviews-Quality_Hotel_Globe-Stockholm.html"}, {"key": "Expo", "name": "Quality Hotel Expo", "level": "Quality", "country": "Norway", "city": "Fornebu", "segment": "Arena and events", "life": 4.0, "nrev": 737, "loc": 4.0, "rooms": 4.3, "value": 4.0, "clean": 4.6, "service": 4.3, "sleep": 4.3, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g1534722-d2419553-Reviews-Quality_Hotel_Expo-Fornebu_Baerum_Municipality_Akershus_Eastern_Norway.html"}, {"key": "Q33", "name": "Quality Hotel 33", "level": "Quality", "country": "Norway", "city": "Oslo", "segment": "Suburban business", "life": 3.5, "nrev": 739, "loc": 3.3, "rooms": 3.8, "value": 3.7, "clean": 4.1, "service": 4.1, "sleep": 3.9, "url": "https://www.tripadvisor.com/Hotel_Review-g190479-d1022527-Reviews-Quality_Hotel_33-Oslo_Eastern_Norway.html"}, {"key": "Grand Central", "name": "Comfort Hotel Grand Central", "level": "Comfort", "country": "Norway", "city": "Oslo", "segment": "City centre", "life": 4.1, "nrev": 2538, "loc": 4.8, "rooms": 4.1, "value": 4.1, "clean": 4.5, "service": 4.4, "sleep": 4.2, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g190479-d2634195-Reviews-Comfort_Hotel_Grand_Central-Oslo_Eastern_Norway.html"}, {"key": "Comfort Trondheim", "name": "Comfort Hotel Trondheim", "level": "Comfort", "country": "Norway", "city": "Trondheim", "segment": "City centre", "life": 3.8, "nrev": 1232, "loc": 4.5, "rooms": 3.8, "value": 4.1, "clean": 4.3, "service": 4.3, "sleep": 4.0, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g190499-d1163840-Reviews-Comfort_Hotel_Trondheim-Trondheim_Trondheim_Municipality_Trondelag_Central_Norway.html"}, {"key": "Vesterbro", "name": "Comfort Hotel Vesterbro", "level": "Comfort", "country": "Denmark", "city": "Copenhagen", "segment": "City centre", "life": 3.8, "nrev": 2158, "loc": 4.5, "rooms": 3.6, "value": 3.7, "clean": 3.9, "service": 4.0, "sleep": 4.1, "url": "https://www.tripadvisor.com/Hotel_Review-g189541-d232090-Reviews-Comfort_Hotel_Vesterbro-Copenhagen_Zealand.html"}, {"key": "Comfort CPH Airport", "name": "Comfort Hotel Copenhagen Airport", "level": "Comfort", "country": "Denmark", "city": "Kastrup", "segment": "Airport", "life": 3.5, "nrev": 546, "loc": 4.6, "rooms": 3.7, "value": 3.5, "clean": 4.3, "service": 3.6, "sleep": 3.9, "url": "https://www.tripadvisor.com/Hotel_Review-g2555539-d20913104-Reviews-Comfort_Hotel_Copenhagen_Airport-Kastrup_Taarnby_Municipality_Copenhagen_Region_Zeal.html"}, {"key": "Xpress Stockholm", "name": "Comfort Hotel Xpress Stockholm Central", "level": "Comfort Xpress", "country": "Sweden", "city": "Stockholm", "segment": "City centre", "life": 3.8, "nrev": 3068, "loc": 4.8, "rooms": 3.6, "value": 3.8, "clean": 4.2, "service": 4.2, "sleep": 3.9, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g189852-d206396-Reviews-Comfort_Hotel_Xpress_Stockholm_Central-Stockholm.html"}, {"key": "Youngstorget", "name": "Comfort Hotel Xpress Youngstorget", "level": "Comfort Xpress", "country": "Norway", "city": "Oslo", "segment": "City centre", "life": 4.0, "nrev": 2424, "loc": 4.4, "rooms": 4.0, "value": 4.3, "clean": 4.2, "service": 4.1, "sleep": 4.0, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g190479-d1022401-Reviews-Comfort_Hotel_Xpress_Youngstorget-Oslo_Eastern_Norway.html"}, {"key": "Tromso Xpress", "name": "Comfort Hotel Xpress Tromsø", "level": "Comfort Xpress", "country": "Norway", "city": "Tromsø", "segment": "City centre", "life": 4.1, "nrev": 1122, "loc": 4.6, "rooms": 4.0, "value": 4.2, "clean": 4.4, "service": 4.2, "sleep": 4.3, "url": "https://www.tripadvisor.com/Hotel_Review-g190475-d7100387-Reviews-Comfort_Hotel_Xpress_Tromso-Tromso_Troms_Northern_Norway.html"}, {"key": "Kamp", "name": "Hotel Kämp", "level": "Nordic Hotels & Resorts", "country": "Finland", "city": "Helsinki", "segment": "City centre", "life": 4.5, "nrev": 2121, "loc": 4.9, "rooms": 4.6, "value": 4.1, "clean": 4.7, "service": 4.5, "sleep": 4.6, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g189934-d199923-Reviews-Hotel_Kamp-Helsinki_Uusimaa.html"}, {"key": "Britannia", "name": "Britannia Hotel", "level": "Nordic Hotels & Resorts", "country": "Norway", "city": "Trondheim", "segment": "City centre", "life": 4.6, "nrev": 380, "loc": 4.9, "rooms": 4.6, "value": 4.4, "clean": 4.9, "service": 4.6, "sleep": 4.8, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g190499-d17317170-Reviews-Britannia_Hotel-Trondheim_Trondheim_Municipality_Trondelag_Central_Norway.html"}, {"key": "Villa Copenhagen", "name": "Villa Copenhagen", "level": "Nordic Hotels & Resorts", "country": "Denmark", "city": "Copenhagen", "segment": "City centre", "life": 4.4, "nrev": 987, "loc": 4.8, "rooms": 4.4, "value": 4.3, "clean": 4.8, "service": 4.6, "sleep": 4.6, "url": "https://www.tripadvisor.com/Hotel_Review-g189541-d17626250-Reviews-Villa_Copenhagen-Copenhagen_Zealand.html"}, {"key": "Yasuragi", "name": "Yasuragi", "level": "Nordic Hotels & Resorts", "country": "Sweden", "city": "Saltsjö-Boo", "segment": "Resort and spa", "life": 3.8, "nrev": 1747, "loc": 4.5, "rooms": 4.2, "value": 4.1, "clean": 4.4, "service": 4.0, "sleep": 4.2, "url": "https://www.tripadvisor.co.uk/Hotel_Review-g1799695-d497649-Reviews-Yasuragi-Saltsjo_Boo.html"}, {"key": "Stromstad", "name": "Strömstad Spa & Resort", "level": "Nordic Hotels & Resorts", "country": "Sweden", "city": "Strömstad", "segment": "Resort and spa", "life": 3.6, "nrev": 1867, "loc": 4.3, "rooms": 3.9, "value": 3.7, "clean": 4.2, "service": 3.9, "sleep": 3.9, "url": "https://www.tripadvisor.com/Hotel_Review-g806319-d653519-Reviews-Stromstad_Spa_Resort-Stromstad_Vastra_Gotaland_County_West_Coast.html"}, {"key": "Selma", "name": "Selma Spa", "level": "Nordic Hotels & Resorts", "country": "Sweden", "city": "Sunne", "segment": "Resort and spa", "life": 3.7, "nrev": 1210, "loc": 4.2, "rooms": 4.0, "value": 3.9, "clean": 4.2, "service": 4.1, "sleep": 4.2, "url": "https://www.tripadvisor.com/Hotel_Review-g226895-d656976-Reviews-Selma_Spa-Sunne_Varmland_County.html"}];
+const REVIEWS=[{"h":"The Hub","d":"2026-09","r":5,"p":["Cleanliness","Facilities","Location","Value"],"n":[]},{"h":"The Hub","d":"2026-08","r":5,"p":["Breakfast","F&B","Location","Room"],"n":["Housekeeping","Noise"]},{"h":"The Hub","d":"2026-09","r":4,"p":["Breakfast","Cleanliness","Location"],"n":["Crowding","Staff"]},{"h":"The Hub","d":"2026-08","r":4,"p":["Breakfast","Location","Staff"],"n":["Bathroom","CheckinTech","Cleanliness","Housekeeping","Room","SizeDecor"]},{"h":"The Hub","d":"2026-08","r":3,"p":["Facilities","Location"],"n":["Breakfast","CheckinTech","Crowding","SizeDecor","Staff"]},{"h":"The Hub","d":"2026-10","r":4,"p":["Breakfast","F&B","Location","Noise","Staff"],"n":["Crowding"]},{"h":"The Hub","d":"2026-06","r":4,"p":["Breakfast","F&B","Location"],"n":["F&B","Room"]},{"h":"The Hub","d":"2026-09","r":1,"p":[],"n":["SizeDecor","Staff","Value"]},{"h":"The Hub","d":"2026-08","r":5,"p":["Bathroom","Breakfast","Cleanliness","Location","Room","SizeDecor"],"n":[]},{"h":"The Hub","d":"2026-11","r":5,"p":["Breakfast","Crowding","Location","Room","Staff"],"n":[]},{"h":"Grand Central","d":"2026-10","r":5,"p":["Bathroom","Bedding","Breakfast","CheckinTech","Location","Noise","SizeDecor"],"n":[]},{"h":"Grand Central","d":"2026-09","r":5,"p":["Bedding","CheckinTech","Location","SizeDecor"],"n":["Room"]},{"h":"Grand Central","d":"2026-09","r":3,"p":["Bedding","SizeDecor"],"n":["Bathroom","Room"]},{"h":"Grand Central","d":"2026-06","r":3,"p":["Breakfast","Location"],"n":["SizeDecor","Value"]},{"h":"Grand Central","d":"2026-11","r":4,"p":["Location"],"n":["Breakfast","SizeDecor"]},{"h":"Grand Central","d":"2026-05","r":2,"p":["Breakfast","Location","Staff"],"n":["Bathroom","Cleanliness","Housekeeping","Room","SizeDecor"]},{"h":"Grand Central","d":"2026-05","r":4,"p":["Breakfast","Cleanliness","Location"],"n":["Room","SizeDecor"]},{"h":"Grand Central","d":"2026-02","r":3,"p":["Breakfast","Location"],"n":["Bedding","Facilities"]},{"h":"Grand Central","d":"2026-08","r":4,"p":["Bedding","Breakfast","Location","Noise","SizeDecor"],"n":["Bathroom","CheckinTech","Room"]},{"h":"Grand Central","d":"2026-09","r":1,"p":[],"n":["CheckinTech","Staff","Value"]},{"h":"Sign","d":"2026-11","r":1,"p":[],"n":["Bedding","CheckinTech","Cleanliness","Facilities","Housekeeping","Value"]},{"h":"Sign","d":"2026-09","r":5,"p":["Breakfast","Facilities","Housekeeping","Location","Staff"],"n":[]},{"h":"Sign","d":"2026-08","r":5,"p":["Breakfast","Facilities","Location","Room","Staff"],"n":[]},{"h":"Sign","d":"2026-11","r":5,"p":["Facilities","Staff"],"n":[]},{"h":"Sign","d":"2026-10","r":1,"p":[],"n":["Breakfast","CheckinTech","Room","Staff"]},{"h":"Sign","d":"2026-08","r":4,"p":["Cleanliness","Location","Staff"],"n":["Facilities","SizeDecor"]},{"h":"Sign","d":"2026-03","r":4,"p":["Breakfast","Location","Staff"],"n":["Bathroom","Bedding","Room"]},{"h":"Sign","d":"2026-08","r":5,"p":["Breakfast","Noise","Room","Staff"],"n":[]},{"h":"Sign","d":"2026-07","r":5,"p":["Bedding","Breakfast","CheckinTech","Location","Room"],"n":[]},{"h":"Sign","d":"2026-08","r":3,"p":["Bedding","Staff"],"n":["F&B","Noise"]},{"h":"Strawberry Arena","d":"2026-08","r":3,"p":["Location"],"n":["Bathroom","Breakfast","Cleanliness","Housekeeping","Room"]},{"h":"Strawberry Arena","d":"2025-10","r":5,"p":["SizeDecor","Staff","Value"],"n":[]},{"h":"Strawberry Arena","d":"2026-09","r":4,"p":["Bedding","Breakfast","Location","Noise"],"n":["Bathroom","F&B","Housekeeping","Room"]},{"h":"Strawberry Arena","d":"2026-09","r":2,"p":[],"n":["Room","SizeDecor","Staff","Value"]},{"h":"Strawberry Arena","d":"2026-08","r":3,"p":["Location"],"n":["Housekeeping","Staff"]},{"h":"Strawberry Arena","d":"2026-04","r":1,"p":[],"n":["Breakfast","F&B","Staff"]},{"h":"Strawberry Arena","d":"2026-09","r":2,"p":[],"n":["CheckinTech","Facilities","Room","Staff"]},{"h":"Strawberry Arena","d":"2026-05","r":2,"p":["Staff"],"n":["Housekeeping","Staff"]},{"h":"Strawberry Arena","d":"2026-04","r":5,"p":["Bedding","Breakfast","CheckinTech","Cleanliness","Crowding","Room","Staff"],"n":[]},{"h":"Strawberry Arena","d":"2026-08","r":1,"p":[],"n":["CheckinTech","Cleanliness","Room","Staff"]},{"h":"CPH Airport","d":"2026-11","r":4,"p":["Bedding","Breakfast","CheckinTech","Location","SizeDecor"],"n":["Room"]},{"h":"CPH Airport","d":"2026-07","r":3,"p":["Location","Staff"],"n":["SizeDecor","Value"]},{"h":"CPH Airport","d":"2026-08","r":3,"p":["Location","Staff"],"n":["Breakfast","Room","Value"]},{"h":"CPH Airport","d":"2026-11","r":3,"p":["Cleanliness","Room"],"n":["F&B","Value"]},{"h":"CPH Airport","d":"2026-06","r":4,"p":["Cleanliness","Location","Noise"],"n":["F&B","Value"]},{"h":"CPH Airport","d":"2026-05","r":4,"p":["Breakfast","F&B","Location"],"n":["Facilities"]},{"h":"CPH Airport","d":"2026-01","r":5,"p":["Bathroom","Breakfast","CheckinTech","Facilities","Staff"],"n":["Crowding"]},{"h":"CPH Airport","d":"2026-09","r":3,"p":["Location"],"n":["Housekeeping","Room"]},{"h":"CPH Airport","d":"2026-03","r":4,"p":["Bathroom","Breakfast","Facilities","Location","SizeDecor"],"n":["Room"]},{"h":"CPH Airport","d":"2026-07","r":2,"p":["Location","Room"],"n":["Staff","Value"]},{"h":"Bastion","d":"2026-08","r":5,"p":["Bathroom","Bedding","F&B","Location","Staff"],"n":[]},{"h":"Bastion","d":"2026-07","r":4,"p":["Breakfast","Location","Staff"],"n":["F&B","Room"]},{"h":"Bastion","d":"2026-07","r":5,"p":["Breakfast","Cleanliness","Facilities","Noise","Room","Staff"],"n":[]},{"h":"Bastion","d":"2026-10","r":4,"p":["Breakfast","Location","Room","Staff"],"n":["F&B"]},{"h":"Bastion","d":"2026-07","r":5,"p":["Cleanliness","F&B","Location","Staff","Value"],"n":[]},{"h":"Bastion","d":"2026-07","r":5,"p":["Breakfast","F&B","Location","SizeDecor","Staff"],"n":[]},{"h":"Bastion","d":"2026-07","r":3,"p":["Breakfast"],"n":["F&B","Facilities","Room","Value"]},{"h":"Bastion","d":"2026-04","r":5,"p":["Breakfast","F&B","Location","Room","Staff"],"n":["Noise"]},{"h":"Bastion","d":"2026-01","r":5,"p":["Bathroom","Bedding","CheckinTech","F&B","Room","SizeDecor"],"n":[]},{"h":"Bastion","d":"2026-08","r":5,"p":["Breakfast","F&B","Location","SizeDecor","Staff"],"n":["Housekeeping"]},{"h":"Vesterbro","d":"2026-09","r":3,"p":["Breakfast","Location","Staff"],"n":["CheckinTech","Room","SizeDecor"]},{"h":"Vesterbro","d":"2026-08","r":5,"p":["Bedding","Breakfast","Location","Value"],"n":["Crowding","Room","Staff"]},{"h":"Vesterbro","d":"2026-08","r":2,"p":["Location"],"n":["CheckinTech","Cleanliness","Housekeeping","Staff"]},{"h":"Vesterbro","d":"2026-08","r":4,"p":["Bathroom","F&B","Location","Value"],"n":["Room","SizeDecor"]},{"h":"Vesterbro","d":"2026-07","r":4,"p":["Breakfast","CheckinTech","Location"],"n":["Bathroom","Housekeeping","Noise","Room","SizeDecor"]},{"h":"Vesterbro","d":"2026-10","r":4,"p":["Location","SizeDecor","Staff","Value"],"n":["Bedding"]},{"h":"Vesterbro","d":"2026-08","r":4,"p":["Bedding","Breakfast","Cleanliness","Location","Noise","Staff"],"n":["Bathroom","Room","SizeDecor","Value"]},{"h":"Vesterbro","d":"2026-06","r":5,"p":["Cleanliness","Facilities","Location","SizeDecor","Staff"],"n":["Room"]},{"h":"Vesterbro","d":"2026-06","r":2,"p":["Staff"],"n":["Bathroom","Cleanliness","F&B","Room"]},{"h":"Vesterbro","d":"2026-10","r":2,"p":["Location"],"n":["Bathroom","Room","SizeDecor"]},{"h":"Helsinki","d":"2026-09","r":5,"p":["F&B","Facilities","Staff"],"n":[]},{"h":"Helsinki","d":"2026-09","r":5,"p":["Cleanliness","SizeDecor","Staff"],"n":[]},{"h":"Helsinki","d":"2026-08","r":5,"p":["F&B","Location","Room"],"n":[]},{"h":"Helsinki","d":"2026-08","r":5,"p":["F&B","Room","Staff"],"n":[]},{"h":"Helsinki","d":"2026-08","r":5,"p":["Facilities"],"n":[]},{"h":"Helsinki","d":"2026-08","r":4,"p":["Breakfast","Location","SizeDecor"],"n":["Room"]},{"h":"Helsinki","d":"2026-06","r":3,"p":["Breakfast","F&B","Facilities"],"n":["Crowding","Location","Staff"]},{"h":"Helsinki","d":"2025-11","r":5,"p":["Bedding","Breakfast","Facilities","Location","Staff"],"n":[]},{"h":"Helsinki","d":"2026-01","r":4,"p":["Breakfast","Facilities","Room","Staff"],"n":["CheckinTech","SizeDecor"]},{"h":"Helsinki","d":"2026-01","r":5,"p":["Bathroom","Bedding","Breakfast","Housekeeping","Location","Staff"],"n":[]},{"h":"Kamp","d":"2026-08","r":5,"p":["F&B","Housekeeping","Room"],"n":["Breakfast","Crowding","F&B","Room"]},{"h":"Kamp","d":"2025-06","r":5,"p":["SizeDecor","Staff"],"n":[]},{"h":"Kamp","d":"2026-08","r":4,"p":["Bathroom","CheckinTech","Location","Staff"],"n":["Breakfast","Crowding"]},{"h":"Kamp","d":"2026-08","r":5,"p":["Breakfast","Cleanliness","Housekeeping","SizeDecor","Staff"],"n":["CheckinTech","Noise"]},{"h":"Kamp","d":"2026-11","r":5,"p":["Bathroom","F&B","Facilities","SizeDecor","Staff"],"n":[]},{"h":"Kamp","d":"2026-09","r":5,"p":["Cleanliness","Housekeeping","Staff"],"n":[]},{"h":"Kamp","d":"2026-08","r":5,"p":["Breakfast","F&B","SizeDecor","Staff"],"n":[]},{"h":"Kamp","d":"2026-09","r":5,"p":["Bathroom","Bedding","Breakfast","Noise","SizeDecor","Staff"],"n":["Bathroom","Room"]},{"h":"Kamp","d":"2026-10","r":5,"p":["Bathroom","Breakfast","Noise","SizeDecor","Staff"],"n":[]},{"h":"Kamp","d":"2026-05","r":5,"p":["Bathroom","Breakfast","CheckinTech","F&B","Location","Noise","Staff"],"n":["F&B","SizeDecor"]},{"h":"Xpress Stockholm","d":"2026-10","r":4,"p":["Location","Value"],"n":["Bathroom","SizeDecor"]},{"h":"Xpress Stockholm","d":"2026-08","r":4,"p":["F&B","Location"],"n":["Bedding","Room"]},{"h":"Xpress Stockholm","d":"2026-10","r":2,"p":[],"n":["Bathroom","Breakfast","CheckinTech","Cleanliness","Staff"]},{"h":"Xpress Stockholm","d":"2026-09","r":4,"p":["Cleanliness","Location","Noise"],"n":["Bedding","Room","SizeDecor"]},{"h":"Xpress Stockholm","d":"2026-09","r":1,"p":[],"n":["CheckinTech","Room","Staff","Value"]},{"h":"Xpress Stockholm","d":"2026-05","r":1,"p":["Location","Staff"],"n":["Breakfast","Cleanliness"]},{"h":"Xpress Stockholm","d":"2026-03","r":5,"p":["Cleanliness","Facilities","Location","SizeDecor","Staff","Value"],"n":[]},{"h":"Xpress Stockholm","d":"2026-08","r":4,"p":["Bedding","Cleanliness","Staff"],"n":["Bathroom","SizeDecor"]},{"h":"Xpress Stockholm","d":"2025-11","r":5,"p":["Bedding","Cleanliness","Location","Staff"],"n":["Facilities","SizeDecor"]},{"h":"Xpress Stockholm","d":"2026-07","r":2,"p":[],"n":["Breakfast","CheckinTech","Noise","SizeDecor","Staff"]},{"h":"Wellington","d":"2026-09","r":4,"p":["Cleanliness","Facilities","Location","Staff"],"n":["Crowding","SizeDecor"]},{"h":"Wellington","d":"2024-10","r":5,"p":["Bathroom","Breakfast","F&B","Location","Noise","Room","Staff","Value"],"n":[]},{"h":"Wellington","d":"2026-08","r":5,"p":["Breakfast","F&B","SizeDecor","Staff"],"n":["Noise"]},{"h":"Wellington","d":"2026-07","r":5,"p":["Breakfast","F&B","Noise","Room","Staff"],"n":[]},{"h":"Wellington","d":"2026-02","r":4,"p":["Bathroom","Bedding","SizeDecor","Staff","Value"],"n":["Noise"]},{"h":"Wellington","d":"2025-10","r":2,"p":["Breakfast"],"n":["F&B","Location","Noise","SizeDecor","Staff","Value"]},{"h":"Wellington","d":"2025-08","r":3,"p":["Location"],"n":["Breakfast","F&B","Housekeeping","SizeDecor"]},{"h":"Wellington","d":"2025-06","r":5,"p":["Breakfast","F&B","Location","Noise","SizeDecor","Staff"],"n":[]},{"h":"Wellington","d":"2025-07","r":5,"p":["Breakfast","Cleanliness","F&B","Location","Noise","Room","Staff"],"n":[]},{"h":"Wellington","d":"2025-07","r":5,"p":["Bathroom","Breakfast","Cleanliness","F&B","SizeDecor","Staff"],"n":[]},{"h":"Expo","d":"2026-05","r":5,"p":["Breakfast","Crowding","Facilities","Location","Staff"],"n":[]},{"h":"Expo","d":"2024-12","r":5,"p":["Breakfast","Cleanliness","Location","SizeDecor","Staff"],"n":[]},{"h":"Expo","d":"2026-08","r":2,"p":[],"n":["SizeDecor","Staff"]},{"h":"Expo","d":"2026-04","r":5,"p":["F&B","Room","Value"],"n":["Bedding","SizeDecor"]},{"h":"Expo","d":"2026-02","r":5,"p":["Bedding","Breakfast","F&B","Noise","SizeDecor","Staff"],"n":[]},{"h":"Expo","d":"2025-10","r":5,"p":["CheckinTech","Facilities","Location"],"n":["Noise"]},{"h":"Expo","d":"2025-05","r":4,"p":["Breakfast","Location","Noise","Room","Staff"],"n":["Bedding"]},{"h":"Expo","d":"2025-10","r":3,"p":[],"n":["CheckinTech","Housekeeping","Room","Value"]},{"h":"Expo","d":"2025-08","r":5,"p":["Bedding","Breakfast","Location","Noise","SizeDecor","Staff","Value"],"n":[]},{"h":"Expo","d":"2026-09","r":5,"p":["Bedding","Breakfast","Facilities","Location","Room","SizeDecor"],"n":[]},{"h":"Britannia","d":"2026-11","r":5,"p":["Staff"],"n":[]},{"h":"Britannia","d":"2026-09","r":5,"p":["Breakfast","F&B","Facilities","Staff","Value"],"n":[]},{"h":"Britannia","d":"2026-09","r":5,"p":["F&B","Room","Staff"],"n":[]},{"h":"Britannia","d":"2026-08","r":5,"p":["Bathroom","Bedding","Facilities","SizeDecor","Staff"],"n":[]},{"h":"Britannia","d":"2026-08","r":5,"p":["Breakfast","Cleanliness","Location","Staff"],"n":[]},{"h":"Britannia","d":"2026-09","r":4,"p":["Breakfast","Location","Noise"],"n":["CheckinTech","SizeDecor"]},{"h":"Britannia","d":"2026-07","r":5,"p":["Bathroom","Breakfast","Cleanliness","Housekeeping","Room","Staff"],"n":["CheckinTech"]},{"h":"Britannia","d":"2026-06","r":5,"p":["Breakfast","F&B","Facilities","Housekeeping","Room","Staff"],"n":[]},{"h":"Britannia","d":"2026-06","r":5,"p":["Breakfast","Staff"],"n":["Room"]},{"h":"Britannia","d":"2026-06","r":5,"p":["Bathroom","Bedding","Breakfast","CheckinTech","Housekeeping","Room","Staff"],"n":[]},{"h":"Post","d":"2026-07","r":4,"p":["SizeDecor"],"n":["Bathroom","Cleanliness","F&B"]},{"h":"Post","d":"2025-05","r":5,"p":["Breakfast","Location","Room","Staff"],"n":[]},{"h":"Post","d":"2026-07","r":3,"p":["Facilities","Location"],"n":["Breakfast","Crowding","Housekeeping","Value"]},{"h":"Post","d":"2026-07","r":2,"p":[],"n":["Room","Staff"]},{"h":"Post","d":"2026-07","r":2,"p":["Location"],"n":["Cleanliness","Housekeeping","Room","Staff"]},{"h":"Post","d":"2026-08","r":2,"p":["Breakfast"],"n":["Bathroom","CheckinTech","Housekeeping","Room"]},{"h":"Post","d":"2026-07","r":5,"p":["Breakfast","Facilities","Staff"],"n":["CheckinTech","Crowding"]},{"h":"Post","d":"2026-06","r":2,"p":["SizeDecor"],"n":["CheckinTech","Crowding","Staff","Value"]},{"h":"Post","d":"2026-11","r":2,"p":["Location"],"n":["Noise","Room","SizeDecor","Value"]},{"h":"Post","d":"2026-07","r":2,"p":["Location"],"n":["CheckinTech","Cleanliness","Room","Staff"]},{"h":"Aviapolis","d":"2026-04","r":5,"p":["Bathroom","Bedding","Breakfast","Facilities","Noise","Staff"],"n":["CheckinTech"]},{"h":"Aviapolis","d":"2025-11","r":5,"p":["Breakfast","CheckinTech","Location","Room"],"n":[]},{"h":"Aviapolis","d":"2026-04","r":4,"p":["Bedding","Facilities","Location","Room","Staff"],"n":["Breakfast"]},{"h":"Aviapolis","d":"2026-07","r":5,"p":["Bedding","Breakfast","Noise","Room"],"n":[]},{"h":"Aviapolis","d":"2026-06","r":5,"p":["Breakfast","Location","Staff"],"n":["Breakfast"]},{"h":"Aviapolis","d":"2025-06","r":4,"p":["Bathroom","Bedding","Location","Staff"],"n":["Breakfast","Noise","Room"]},{"h":"Aviapolis","d":"2025-11","r":5,"p":["Bedding","Breakfast","CheckinTech","Location","Noise","Room","Staff"],"n":[]},{"h":"Aviapolis","d":"2026-08","r":5,"p":["Bathroom","Breakfast","Location","Noise","Room","Staff"],"n":[]},{"h":"Aviapolis","d":"2026-07","r":5,"p":["Bedding","Breakfast","Location","Noise","Room","Staff","Value"],"n":[]},{"h":"Aviapolis","d":"2024-08","r":5,"p":["Breakfast","F&B","Location","Noise","Staff"],"n":["Housekeeping"]},{"h":"Villa Copenhagen","d":"2026-11","r":5,"p":["Breakfast","CheckinTech","Facilities","Location","Room","Staff"],"n":[]},{"h":"Villa Copenhagen","d":"2025-04","r":5,"p":["Breakfast","Facilities","Location","Room","Staff"],"n":[]},{"h":"Villa Copenhagen","d":"2026-10","r":4,"p":["Breakfast","Facilities"],"n":["F&B","Noise","SizeDecor","Staff","Value"]},{"h":"Villa Copenhagen","d":"2026-07","r":5,"p":["Bathroom","Breakfast","Location"],"n":["F&B","Value"]},{"h":"Villa Copenhagen","d":"2026-08","r":4,"p":["Breakfast","Facilities"],"n":["Staff","Value"]},{"h":"Villa Copenhagen","d":"2026-08","r":3,"p":["Breakfast"],"n":["Bathroom","CheckinTech","Housekeeping","Location","SizeDecor","Staff"]},{"h":"Villa Copenhagen","d":"2026-09","r":5,"p":["Breakfast","Facilities","SizeDecor","Staff"],"n":[]},{"h":"Villa Copenhagen","d":"2026-07","r":3,"p":["Cleanliness"],"n":["Bathroom","Bedding","Noise","Room","SizeDecor"]},{"h":"Villa Copenhagen","d":"2026-08","r":5,"p":["Breakfast","Cleanliness","Facilities","Staff"],"n":[]},{"h":"Villa Copenhagen","d":"2026-09","r":1,"p":[],"n":["CheckinTech","Staff","Value"]},{"h":"Comfort Trondheim","d":"2026-05","r":5,"p":["Breakfast","Staff"],"n":["SizeDecor"]},{"h":"Comfort Trondheim","d":"2025-03","r":5,"p":["Breakfast","CheckinTech","Staff"],"n":["Bathroom","SizeDecor"]},{"h":"Comfort Trondheim","d":"2025-11","r":4,"p":["Bathroom","Breakfast","Location","Room","SizeDecor"],"n":["Facilities"]},{"h":"Comfort Trondheim","d":"2026-07","r":4,"p":["Breakfast","Facilities","Location","Room"],"n":["F&B"]},{"h":"Comfort Trondheim","d":"2026-02","r":2,"p":["Breakfast"],"n":["Noise","Room","SizeDecor","Value"]},{"h":"Comfort Trondheim","d":"2026-09","r":4,"p":["Bathroom","Location","Room"],"n":["Noise"]},{"h":"Comfort Trondheim","d":"2026-06","r":2,"p":[],"n":["F&B"]},{"h":"Comfort Trondheim","d":"2026-10","r":3,"p":["Breakfast","Value"],"n":["Cleanliness","Housekeeping","Room"]},{"h":"Comfort Trondheim","d":"2026-11","r":1,"p":[],"n":["Room","Staff"]},{"h":"Comfort Trondheim","d":"2025-07","r":4,"p":["Bathroom","Bedding","Breakfast","Location","Room","Value"],"n":["Facilities"]},{"h":"Yasuragi","d":"2026-11","r":3,"p":["Breakfast"],"n":["F&B","Facilities","Noise","Room","Value"]},{"h":"Yasuragi","d":"2026-09","r":5,"p":["F&B","Facilities","SizeDecor","Staff"],"n":[]},{"h":"Yasuragi","d":"2026-10","r":2,"p":[],"n":["Cleanliness","F&B","Facilities","SizeDecor"]},{"h":"Yasuragi","d":"2026-10","r":3,"p":["Breakfast","Facilities"],"n":["Cleanliness","Crowding","F&B","Value"]},{"h":"Yasuragi","d":"2026-11","r":5,"p":["F&B","Facilities","Staff"],"n":["Bedding","Crowding"]},{"h":"Yasuragi","d":"2026-10","r":3,"p":["Facilities"],"n":["Breakfast","Crowding","F&B","Room","Staff"]},{"h":"Yasuragi","d":"2026-11","r":1,"p":[],"n":["Bedding","Facilities","Room","Value"]},{"h":"Yasuragi","d":"2026-10","r":3,"p":["Room","Staff"],"n":["Crowding","F&B","Noise"]},{"h":"Yasuragi","d":"2026-11","r":1,"p":[],"n":["Cleanliness","Crowding","Facilities","Staff"]},{"h":"Yasuragi","d":"2026-06","r":1,"p":["CheckinTech","Facilities"],"n":["Bedding","Breakfast","F&B","Staff"]},{"h":"Stromstad","d":"2026-08","r":3,"p":["F&B"],"n":["Bathroom","Crowding","Facilities","Noise","Staff","Value"]},{"h":"Stromstad","d":"2026-10","r":4,"p":["Room"],"n":["F&B","Noise","Value"]},{"h":"Stromstad","d":"2026-09","r":3,"p":["F&B","Facilities"],"n":["Bathroom","Cleanliness","Facilities","Staff","Value"]},{"h":"Stromstad","d":"2026-07","r":3,"p":["Breakfast","F&B"],"n":["Bathroom","Facilities","SizeDecor","Staff"]},{"h":"Stromstad","d":"2026-08","r":2,"p":[],"n":["Bedding","Cleanliness","Crowding","Facilities","Staff","Value"]},{"h":"Stromstad","d":"2026-07","r":2,"p":["Breakfast","Location"],"n":["Bathroom","CheckinTech","Crowding","Staff","Value"]},{"h":"Stromstad","d":"2026-10","r":5,"p":["F&B","Location","Staff"],"n":[]},{"h":"Stromstad","d":"2026-07","r":2,"p":["Cleanliness"],"n":["Bedding","CheckinTech","F&B","Staff","Value"]},{"h":"Stromstad","d":"2026-07","r":3,"p":["F&B","Staff"],"n":["Facilities","SizeDecor"]},{"h":"Stromstad","d":"2026-10","r":3,"p":["Cleanliness","F&B","Staff"],"n":["Bathroom","Facilities","Housekeeping"]},{"h":"Selma","d":"2026-07","r":3,"p":["Breakfast","F&B","SizeDecor","Staff"],"n":["Facilities","Room"]},{"h":"Selma","d":"2026-01","r":1,"p":["Room"],"n":["Crowding","F&B","Facilities","Staff","Value"]},{"h":"Selma","d":"2026-07","r":4,"p":["Bedding","Facilities","Room","Staff"],"n":["Value"]},{"h":"Selma","d":"2026-07","r":4,"p":["Breakfast","Cleanliness","Facilities"],"n":["Crowding","F&B","Staff","Value"]},{"h":"Selma","d":"2025-12","r":3,"p":[],"n":["Cleanliness","Facilities"]},{"h":"Selma","d":"2026-01","r":3,"p":["Staff"],"n":["Facilities","Value"]},{"h":"Selma","d":"2026-01","r":2,"p":[],"n":["Facilities","Room","SizeDecor","Value"]},{"h":"Selma","d":"2025-08","r":2,"p":["Cleanliness","Location"],"n":["Bathroom","Bedding","Room","Staff"]},{"h":"Selma","d":"2026-04","r":1,"p":["F&B","Facilities","Staff"],"n":["Room","SizeDecor"]},{"h":"Havnekontoret","d":"2026-09","r":5,"p":["Bedding","Breakfast","Facilities","Location","Noise","SizeDecor","Staff"],"n":["SizeDecor","Value"]},{"h":"Havnekontoret","d":"2026-09","r":5,"p":["Bedding","Breakfast","F&B","SizeDecor"],"n":[]},{"h":"Havnekontoret","d":"2026-10","r":5,"p":["CheckinTech","F&B","Location","SizeDecor","Staff"],"n":["Breakfast"]},{"h":"Havnekontoret","d":"2026-09","r":4,"p":["Breakfast","F&B","Location","Staff","Value"],"n":["SizeDecor"]},{"h":"Havnekontoret","d":"2026-08","r":4,"p":["F&B","Location","Staff"],"n":["Facilities","Housekeeping","SizeDecor"]},{"h":"Havnekontoret","d":"2026-11","r":5,"p":["F&B","Location","SizeDecor","Staff"],"n":[]},{"h":"Havnekontoret","d":"2026-10","r":4,"p":["F&B","Location","SizeDecor","Staff"],"n":["Bedding","Facilities","Room"]},{"h":"Havnekontoret","d":"2026-05","r":5,"p":["Breakfast","Cleanliness","Location","Staff"],"n":["Bedding","F&B","SizeDecor","Value"]},{"h":"Havnekontoret","d":"2026-08","r":1,"p":[],"n":["Noise","Staff","Value"]},{"h":"Havnekontoret","d":"2026-08","r":3,"p":["Location"],"n":["Breakfast","Crowding","F&B","Facilities","Housekeeping","Value"]},{"h":"Youngstorget","d":"2026-06","r":4,"p":["Location","Noise","Room","Value"],"n":["Bedding","Housekeeping"]},{"h":"Youngstorget","d":"2026-09","r":3,"p":["Bathroom"],"n":["Bedding","F&B","Housekeeping","Noise","Room","SizeDecor"]},{"h":"Youngstorget","d":"2026-06","r":2,"p":[],"n":["Bedding","Cleanliness","Facilities","Staff"]},{"h":"Youngstorget","d":"2026-05","r":5,"p":["Bathroom","Facilities","Room","Staff","Value"],"n":[]},{"h":"Youngstorget","d":"2026-05","r":2,"p":["Location"],"n":["Breakfast","Value"]},{"h":"Youngstorget","d":"2026-07","r":2,"p":[],"n":["CheckinTech","Facilities","Room","Value"]},{"h":"Youngstorget","d":"2026-08","r":4,"p":["Location","SizeDecor","Staff","Value"],"n":["SizeDecor"]},{"h":"Youngstorget","d":"2025-11","r":4,"p":["Bathroom","Location","Staff"],"n":["Breakfast","Housekeeping"]},{"h":"Youngstorget","d":"2026-05","r":1,"p":[],"n":["Cleanliness","Room","SizeDecor","Value"]},{"h":"Youngstorget","d":"2026-06","r":1,"p":[],"n":["CheckinTech","Housekeeping","Room"]},{"h":"Tromso Xpress","d":"2026-11","r":1,"p":[],"n":["Housekeeping","Room","SizeDecor","Value"]},{"h":"Tromso Xpress","d":"2026-06","r":5,"p":["Cleanliness","Location","Value"],"n":["SizeDecor"]},{"h":"Tromso Xpress","d":"2026-11","r":4,"p":["Cleanliness","F&B","Location","Noise"],"n":["SizeDecor"]},{"h":"Tromso Xpress","d":"2026-01","r":1,"p":[],"n":["Bathroom","CheckinTech","F&B","Housekeeping","Room","SizeDecor"]},{"h":"Tromso Xpress","d":"2026-06","r":4,"p":["Location","Staff","Value"],"n":[]},{"h":"Tromso Xpress","d":"2026-01","r":5,"p":["Bathroom","Cleanliness","F&B","Location","Room"],"n":["SizeDecor"]},{"h":"Tromso Xpress","d":"2026-01","r":1,"p":[],"n":["Bedding","Housekeeping","Noise","Value"]},{"h":"Tromso Xpress","d":"2026-07","r":3,"p":["Location","Noise","Staff","Value"],"n":["SizeDecor"]},{"h":"Tromso Xpress","d":"2025-12","r":4,"p":["Cleanliness","Location","Staff","Value"],"n":["F&B"]},{"h":"Tromso Xpress","d":"2026-04","r":2,"p":["Bathroom"],"n":["Bedding","Noise","Room","SizeDecor"]},{"h":"Odin","d":"2026-09","r":3,"p":["Bedding","SizeDecor"],"n":["Bathroom","Breakfast","Cleanliness","Room","SizeDecor","Staff"]},{"h":"Odin","d":"2025-09","r":5,"p":["F&B","Location","SizeDecor"],"n":[]},{"h":"Odin","d":"2026-09","r":5,"p":["Breakfast","F&B","Location","Noise","SizeDecor"],"n":[]},{"h":"Odin","d":"2026-09","r":5,"p":["Breakfast","F&B","Facilities","Location","Room","SizeDecor","Staff"],"n":["Bathroom"]},{"h":"Odin","d":"2026-06","r":4,"p":["Cleanliness","F&B","Location","SizeDecor","Staff"],"n":[]},{"h":"Odin","d":"2026-10","r":5,"p":["Bathroom","Bedding","Breakfast","F&B","Housekeeping","SizeDecor","Staff"],"n":[]},{"h":"Odin","d":"2026-03","r":5,"p":["Breakfast","F&B","Location","SizeDecor","Staff"],"n":[]},{"h":"Odin","d":"2026-04","r":5,"p":["Bedding","Breakfast","Cleanliness","F&B","Facilities","Noise","Staff"],"n":[]},{"h":"Odin","d":"2026-08","r":5,"p":["Breakfast","Cleanliness","F&B","Facilities","Location","SizeDecor","Value"],"n":[]},{"h":"Odin","d":"2026-03","r":3,"p":["Breakfast","SizeDecor"],"n":["Crowding"]},{"h":"Globe","d":"2026-08","r":4,"p":["Breakfast","Location","SizeDecor","Staff"],"n":["Housekeeping"]},{"h":"Globe","d":"2026-10","r":1,"p":[],"n":["Cleanliness","Room"]},{"h":"Globe","d":"2026-08","r":2,"p":[],"n":["Cleanliness","Housekeeping","Staff"]},{"h":"Globe","d":"2026-04","r":3,"p":["Bathroom","Location"],"n":["Noise","Room","SizeDecor"]},{"h":"Globe","d":"2026-05","r":5,"p":["Bedding","Breakfast","CheckinTech","Staff"],"n":[]},{"h":"Globe","d":"2026-07","r":4,"p":["Staff"],"n":["Location"]},{"h":"Globe","d":"2026-03","r":4,"p":["Breakfast","Location","Staff"],"n":["Cleanliness","Housekeeping"]},{"h":"Globe","d":"2025-06","r":3,"p":["Breakfast","Location"],"n":["Crowding","Housekeeping"]},{"h":"Globe","d":"2025-07","r":2,"p":[],"n":["Cleanliness","Housekeeping"]},{"h":"Globe","d":"2025-07","r":5,"p":["Breakfast","Facilities","Noise","Staff"],"n":[]},{"h":"Q33","d":"2026-10","r":2,"p":[],"n":["Bathroom","Cleanliness","Location","Room","Value"]},{"h":"Q33","d":"2025-06","r":5,"p":["Breakfast","Cleanliness","Location","Noise","Staff","Value"],"n":[]},{"h":"Q33","d":"2026-10","r":2,"p":["Breakfast"],"n":["Bedding","F&B","SizeDecor"]},{"h":"Q33","d":"2026-02","r":1,"p":["Bedding","Cleanliness"],"n":["Bathroom","Location","Value"]},{"h":"Q33","d":"2026-10","r":5,"p":[],"n":["CheckinTech","Room"]},{"h":"Q33","d":"2026-09","r":5,"p":["Bedding","Cleanliness","Location","Staff","Value"],"n":[]},{"h":"Q33","d":"2025-09","r":1,"p":[],"n":["F&B","Room","Staff","Value"]},{"h":"Q33","d":"2026-09","r":4,"p":["Breakfast","F&B","SizeDecor","Value"],"n":["Bathroom","Cleanliness"]},{"h":"Q33","d":"2026-10","r":2,"p":["Bedding","Noise","Staff"],"n":["Bathroom","CheckinTech","Cleanliness","F&B","SizeDecor"]},{"h":"Q33","d":"2025-06","r":3,"p":["Breakfast","Location"],"n":["Bathroom","Bedding","Housekeeping","Location","SizeDecor"]},{"h":"Comfort CPH Airport","d":"2026-10","r":3,"p":["Bedding","Breakfast","Cleanliness","Location","Noise","Staff"],"n":["F&B"]},{"h":"Comfort CPH Airport","d":"2026-06","r":5,"p":["Breakfast","Cleanliness","Location","Value"],"n":["Room"]},{"h":"Comfort CPH Airport","d":"2026-04","r":2,"p":["Location","Value"],"n":["Bathroom","Cleanliness","F&B","SizeDecor"]},{"h":"Comfort CPH Airport","d":"2026-08","r":1,"p":[],"n":["Bathroom","Cleanliness","Crowding","Housekeeping","Staff"]},{"h":"Comfort CPH Airport","d":"2026-07","r":1,"p":["Cleanliness","Room"],"n":["Staff","Value"]},{"h":"Comfort CPH Airport","d":"2026-11","r":2,"p":[],"n":["Breakfast","F&B","Room","Staff","Value"]},{"h":"Comfort CPH Airport","d":"2026-08","r":1,"p":[],"n":["Room","Staff"]},{"h":"Comfort CPH Airport","d":"2026-10","r":5,"p":["Breakfast","Cleanliness","Location","Room"],"n":["Value"]},{"h":"Comfort CPH Airport","d":"2026-05","r":3,"p":["Breakfast","Facilities","Location"],"n":["Noise","Room","Value"]},{"h":"Comfort CPH Airport","d":"2026-02","r":3,"p":["Cleanliness","Location","Staff"],"n":["Bedding","F&B","SizeDecor","Value"]}];
+
+const THEME = {Location:"Location", Breakfast:"Breakfast", Staff:"Staff & service", Facilities:"Facilities", "F&B":"Food & drinks", Bedding:"Bedding", Cleanliness:"Cleanliness", Noise:"Noise & quiet", Bathroom:"Bathroom", SizeDecor:"Size & décor", CheckinTech:"Check-in & billing", Room:"Room & amenities", Crowding:"Crowding & queues", Value:"Value", Housekeeping:"Housekeeping"};
+const TKEYS = Object.keys(THEME);
+const LEVELS = ["Nordic Hotels & Resorts","Clarion","Home","Quality","Comfort","Comfort Xpress"];
+const LCOL = {"Nordic Hotels & Resorts":"#6b007b","Clarion":"#12239e","Home":"#118dff","Quality":"#e044a7","Comfort":"#e66c37","Comfort Xpress":"#744ec2"};
+const COUNTRIES = ["Norway","Sweden","Denmark","Finland"];
+const SEGMENTS = ["All","City centre","Airport","Arena and events","Resort and spa","Suburban business"];
+const OPS = ["Staff","Housekeeping","CheckinTech","Crowding","Cleanliness"];
+const PAGES = [["overview","Overview"],["brands","Brand comparison"],["recent","Recent vs historic"],["hotel","Hotel drill-down"],["drivers","Drivers"]];
+const state = {country:new Set(COUNTRIES), level:new Set(LEVELS), segment:"All", hotel:null};
+const HK = Object.fromEntries(HOTELS.map(h => [h.key, h]));
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
+const f1 = x => isNaN(x) ? "–" : x.toFixed(1);
+const f2 = x => isNaN(x) ? "–" : x.toFixed(2);
+const pct = x => isNaN(x) ? "–" : Math.round(x * 100) + "%";
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const sgn = x => (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(1);
+HOTELS.forEach(h => { const rs = REVIEWS.filter(r => r.h === h.key); h.n = rs.length; h.latest = mean(rs.map(r => r.r)); h.gap = h.latest - h.life; h.nlow = rs.filter(r => r.r <= 2).length; });
+
+function fH() { return HOTELS.filter(h => state.country.has(h.country) && state.level.has(h.level) && (state.segment === "All" || h.segment === state.segment)); }
+function fR(hs) { const k = new Set(hs.map(h => h.key)); return REVIEWS.filter(r => k.has(r.h)); }
+function counts(rs) { const p = {}, n = {}; TKEYS.forEach(t => { p[t] = 0; n[t] = 0; }); rs.forEach(r => { r.p.forEach(t => p[t]++); r.n.forEach(t => n[t]++); }); return {p, n}; }
+
+/* ---------- filters ---------- */
+function buildFilters() {
+  const mk = (id, list, set) => { document.getElementById(id).innerHTML = list.map((v, i) => `<label><input type="checkbox" id="${id}-${i}" value="${esc(v)}" checked> ${esc(v)}</label>`).join("");
+    document.getElementById(id).addEventListener("change", e => { if (e.target.checked) set.add(e.target.value); else set.delete(e.target.value); renderAll(); }); };
+  mk("f-country", COUNTRIES, state.country); mk("f-level", LEVELS, state.level);
+  const sel = document.getElementById("f-segment"); sel.innerHTML = SEGMENTS.map(s => `<option>${esc(s)}</option>`).join("");
+  sel.addEventListener("change", () => { state.segment = sel.value; renderAll(); });
+  document.getElementById("f-reset").addEventListener("click", () => { COUNTRIES.forEach(c => state.country.add(c)); LEVELS.forEach(l => state.level.add(l)); state.segment = "All"; sel.value = "All"; document.querySelectorAll("aside input[type=checkbox]").forEach(c => c.checked = true); renderAll(); });
+}
+
+/* ---------- charts ---------- */
+function diverging(el, items) {
+  if (!items.length) { el.innerHTML = '<p class="empty">No reviews in the current filter</p>'; return; }
+  const maxN = Math.max(1, ...items.map(d => d.neg)), maxP = Math.max(1, ...items.map(d => d.pos));
+  const W = 560, L = 132, R = 30, rh = 21, top = 4, H = top + items.length * rh + 4;
+  const k = (W - L - R - 26) / (maxN + maxP), x0 = L + 26 + maxN * k;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Positive and negative mentions by theme">`;
+  items.forEach((d, i) => { const y = top + i * rh;
+    s += `<text x="${L - 6}" y="${y + 14}" text-anchor="end" font-size="11.5" fill="#252423">${esc(d.label)}</text>`;
+    s += `<rect x="${x0 - d.neg * k}" y="${y + 4}" width="${d.neg * k}" height="13" fill="var(--neg)" data-tip="${esc(d.label)}: ${d.neg} negative mentions"></rect>`;
+    s += `<rect x="${x0}" y="${y + 4}" width="${d.pos * k}" height="13" fill="var(--pos)" data-tip="${esc(d.label)}: ${d.pos} positive mentions"></rect>`;
+    s += `<text x="${x0 - d.neg * k - 4}" y="${y + 14}" text-anchor="end" font-size="10.5" fill="#605e5c">${d.neg}</text>`;
+    s += `<text x="${x0 + d.pos * k + 4}" y="${y + 14}" font-size="10.5" fill="#605e5c">${d.pos}</text>`; });
+  s += `<line x1="${x0}" x2="${x0}" y1="0" y2="${H}" stroke="#8a8886"/></svg>`; el.innerHTML = s;
+}
+function brandBar(el, hs) {
+  const rows = LEVELS.map(L => { const h = hs.filter(x => x.level === L); return {L, latest: mean(fR(h).map(r => r.r)), life: mean(h.map(x => x.life)), n: h.length}; }).filter(d => d.n);
+  if (!rows.length) { el.innerHTML = '<p class="empty">No hotels in the current filter</p>'; return; }
+  const W = 420, L = 150, rh = 30, H = rows.length * rh + 26, X = v => L + (v - 1) / 4 * (W - L - 34);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Average rating by brand level">`;
+  [1,2,3,4,5].forEach(t => { s += `<line x1="${X(t)}" x2="${X(t)}" y1="0" y2="${H - 20}" stroke="#edebe9"/><text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#605e5c">${t}</text>`; });
+  rows.forEach((d, i) => { const y = i * rh;
+    s += `<text x="${L - 8}" y="${y + 18}" text-anchor="end" font-size="11.5" fill="#252423">${esc(d.L)}</text>`;
+    s += `<rect x="${X(1)}" y="${y + 7}" width="${X(d.latest) - X(1)}" height="15" fill="${LCOL[d.L]}" data-tip="${esc(d.L)}: latest-10 average ${f2(d.latest)} (${d.n} hotels)"></rect>`;
+    s += `<line x1="${X(d.life)}" x2="${X(d.life)}" y1="${y + 3}" y2="${y + 26}" stroke="#252423" stroke-width="2.5" data-tip="${esc(d.L)}: lifetime rating ${f2(d.life)}"></line>`;
+    s += `<text x="${Math.max(X(d.latest), X(d.life)) + 6}" y="${y + 18}" font-size="10.5" fill="#252423">${f1(d.latest)}</text>`; });
+  el.innerHTML = s + "</svg>";
+}
+function dist(el, rs) {
+  const c = [1,2,3,4,5].map(s => rs.filter(r => r.r === s).length), mx = Math.max(1, ...c), W = 420, H = 170, bw = 52;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating distribution">`;
+  c.forEach((v, i) => { const x = 40 + i * 74, h = v / mx * 112, col = i < 2 ? "var(--neg)" : i === 4 ? "var(--pos)" : "#a19f9d";
+    s += `<rect x="${x}" y="${132 - h}" width="${bw}" height="${h}" fill="${col}" data-tip="${i + 1}★: ${v} reviews (${pct(v / Math.max(1, rs.length))})"></rect>`;
+    s += `<text x="${x + bw / 2}" y="${126 - h}" text-anchor="middle" font-size="11" fill="#252423">${v}</text><text x="${x + bw / 2}" y="${150}" text-anchor="middle" font-size="11.5" fill="#605e5c">${i + 1}★</text>`; });
+  el.innerHTML = s + `<line x1="30" x2="${W - 10}" y1="132" y2="132" stroke="#8a8886"/></svg>`;
+}
+function attn(el, hs) {
+  const rows = hs.slice().sort((a, b) => a.gap - b.gap).slice(0, 6);
+  if (!rows.length) { el.innerHTML = '<p class="empty">No hotels in the current filter</p>'; return; }
+  el.innerHTML = `<table><thead><tr><th>Hotel</th><th>Brand</th><th class="num">Lifetime</th><th class="num">Latest 10</th><th class="num">Gap</th><th class="num">1–2★</th></tr></thead><tbody>` +
+    rows.map(h => `<tr class="click" tabindex="0" data-hotel="${esc(h.key)}"><td>${esc(h.name)}${h.gap <= -0.72 ? '<span class="flag">Alert</span>' : ""}</td><td>${esc(h.level)}</td><td class="num">${f1(h.life)}</td><td class="num">${f1(h.latest)}</td><td class="num ${h.gap < 0 ? "down" : "up"}">${sgn(h.gap)}</td><td class="num">${h.nlow} of ${h.n}</td></tr>`).join("") + "</tbody></table>";
+}
+function shade(v, lo, hi, goodHigh = true) {
+  if (isNaN(v) || hi === lo) return "transparent";
+  let t = (v - lo) / (hi - lo); if (!goodHigh) t = 1 - t;
+  const a = Math.abs(t - 0.5) * 2 * 0.55, c = t >= 0.5 ? "17,141,255" : "230,108,55";
+  return `rgba(${c},${a.toFixed(2)})`;
+}
+function scorecard(el, hs) {
+  const cols = [["life","Lifetime TA",true,2],["latest","Latest 10",true,2],["gap","Gap",true,1],["low","1–2★ share",false,0],["five","5★ share",true,0],["rooms","Rooms",true,2],["service","Service",true,2],["clean","Cleanliness",true,2],["value","Value",true,2],["bkf","Breakfast mentioned",true,0]];
+  const rows = LEVELS.map(L => { const h = hs.filter(x => x.level === L), rs = fR(h); if (!h.length) return null;
+    const d = {L, n: h.length, nr: rs.length, life: mean(h.map(x => x.life)), latest: mean(rs.map(r => r.r)), low: rs.filter(r => r.r <= 2).length / rs.length, five: rs.filter(r => r.r === 5).length / rs.length,
+      rooms: mean(h.map(x => x.rooms)), service: mean(h.map(x => x.service)), clean: mean(h.map(x => x.clean)), value: mean(h.map(x => x.value)), bkf: rs.filter(r => r.p.includes("Breakfast") || r.n.includes("Breakfast")).length / rs.length};
+    d.gap = d.latest - d.life; return d; }).filter(Boolean);
+  if (!rows.length) { el.innerHTML = '<p class="empty">No hotels in the current filter</p>'; return; }
+  const rng = {}; cols.forEach(([k]) => { const v = rows.map(r => r[k]); rng[k] = [Math.min(...v), Math.max(...v)]; });
+  const fmt = (k, v) => ["low","five","bkf"].includes(k) ? pct(v) : k === "gap" ? sgn(v) : f2(v);
+  el.innerHTML = `<table><thead><tr><th>Brand level</th><th class="num">Hotels</th><th class="num">Reviews</th>${cols.map(c => `<th class="num">${c[1]}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${LCOL[r.L]};margin-right:6px"></span>${esc(r.L)}</td><td class="num">${r.n}</td><td class="num">${r.nr}</td>` +
+      cols.map(([k,, good]) => `<td class="num" style="background:${k === "bkf" ? "transparent" : shade(r[k], rng[k][0], rng[k][1], good)}">${fmt(k, r[k])}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+}
+function heat(el, hs) {
+  const rows = LEVELS.map(L => { const rs = fR(hs.filter(x => x.level === L)); if (!rs.length) return null; const c = counts(rs); return {L, v: Object.fromEntries(TKEYS.map(t => [t, 10 * (c.p[t] - c.n[t]) / rs.length])), n: rs.length}; }).filter(Boolean);
+  if (!rows.length) { el.innerHTML = '<p class="empty">No hotels in the current filter</p>'; return; }
+  const all = rows.flatMap(r => TKEYS.map(t => Math.abs(r.v[t]))), m = Math.max(1, ...all);
+  const bg = v => v >= 0 ? `rgba(17,141,255,${(v / m * 0.85).toFixed(2)})` : `rgba(230,108,55,${(-v / m * 0.85).toFixed(2)})`;
+  el.innerHTML = `<table class="hm"><thead><tr><th>Brand level</th>${TKEYS.map(t => `<th>${esc(THEME[t])}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${esc(r.L)} <span style="color:#605e5c">(${r.n})</span></td>${TKEYS.map(t => `<td style="background:${bg(r.v[t])};color:${Math.abs(r.v[t]) / m > 0.6 ? "#fff" : "#252423"}" data-tip="${esc(r.L)} · ${esc(THEME[t])}: ${r.v[t] >= 0 ? "+" : ""}${r.v[t].toFixed(1)} per 10 reviews">${r.v[t] >= 0 ? "+" : "−"}${Math.abs(r.v[t]).toFixed(1)}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+}
+function scatter(el, hs) {
+  document.getElementById("lg-scatter").innerHTML = LEVELS.filter(L => hs.some(h => h.level === L)).map(L => `<span style="--c:${LCOL[L]}">${esc(L)}</span>`).join("");
+  if (!hs.length) { el.innerHTML = '<p class="empty">No hotels in the current filter</p>'; return; }
+  const W = 560, H = 400, l = 46, b = 40, t = 10, r = 14, lo = 2.4, hi = 5.0;
+  const X = v => l + (v - lo) / (hi - lo) * (W - l - r), Y = v => H - b - (v - lo) / (hi - lo) * (H - b - t);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Latest 10 reviews against lifetime rating">`;
+  for (let v = 2.5; v <= 5.001; v += 0.5) { s += `<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${H - b}" stroke="#edebe9"/><line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#edebe9"/><text x="${X(v)}" y="${H - b + 16}" text-anchor="middle" font-size="10.5" fill="#605e5c">${v.toFixed(1)}</text><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="10.5" fill="#605e5c">${v.toFixed(1)}</text>`; }
+  const band = 0.72;
+  s += `<polygon points="${X(lo)},${Y(lo + band)} ${X(hi - band)},${Y(hi)} ${X(hi)},${Y(hi)} ${X(hi)},${Y(hi - band)} ${X(lo + band)},${Y(lo)} ${X(lo)},${Y(lo)}" fill="#f3f2f1"/>`;
+  s += `<line x1="${X(lo)}" y1="${Y(lo)}" x2="${X(hi)}" y2="${Y(hi)}" stroke="#8a8886" stroke-dasharray="4 3"/>`;
+  s += `<text x="${W - r}" y="${H - 8}" text-anchor="end" font-size="11" fill="#605e5c">Lifetime Tripadvisor rating</text><text x="12" y="${t + 4}" font-size="11" fill="#605e5c" transform="rotate(-90 12 ${t + 4})" text-anchor="end">Latest-10 average</text>`;
+  const worst = new Set(hs.slice().sort((a, c) => a.gap - c.gap).slice(0, 3).map(h => h.key));
+  const short = n => n.replace("Comfort Hotel Xpress", "Xpress").replace("Quality Hotel", "Quality").replace("Clarion Hotel", "Clarion").replace("Comfort Hotel", "Comfort").replace("Home Hotel", "Home");
+  hs.forEach(h => { s += `<circle cx="${X(h.life)}" cy="${Y(h.latest)}" r="${worst.has(h.key) ? 7 : 5.5}" fill="${LCOL[h.level]}" fill-opacity="0.85" stroke="#fff" stroke-width="1.2" data-hotel="${esc(h.key)}" style="cursor:pointer" data-tip="${esc(h.name)}<br>Lifetime ${f1(h.life)} · latest 10 ${f1(h.latest)} · gap ${sgn(h.gap)}"></circle>`; });
+  const ws = hs.filter(h => worst.has(h.key)), minLife = Math.min(...ws.map(h => h.life));
+  ws.forEach(h => { const left = h.life === minLife && ws.length > 1;
+    s += `<text x="${X(h.life) + (left ? -11 : 11)}" y="${Y(h.latest) + 4}" text-anchor="${left ? "end" : "start"}" font-size="11" font-weight="600" fill="#252423">${esc(short(h.name))}</text>`; });
+  el.innerHTML = s + "</svg>";
+}
+function gapTable(el, hs) {
+  const rows = hs.slice().sort((a, b) => a.gap - b.gap), m = Math.max(0.1, ...rows.map(h => Math.abs(h.gap)));
+  el.innerHTML = `<table><thead><tr><th>Hotel</th><th class="num">Gap</th><th style="width:38%"></th></tr></thead><tbody>` + rows.map(h => {
+    const w = Math.abs(h.gap) / m * 50, c = h.gap < 0 ? "var(--neg)" : "var(--pos)", x = h.gap < 0 ? 50 - w : 50;
+    return `<tr class="click" tabindex="0" data-hotel="${esc(h.key)}"><td>${esc(h.name)}</td><td class="num ${h.gap < 0 ? "down" : "up"}">${sgn(h.gap)}</td><td><div class="bar" style="background:none"><i style="left:${x}%;width:${w}%;background:${c}"></i><i style="left:50%;width:1px;background:#8a8886"></i></div></td></tr>`; }).join("") + "</tbody></table>";
+}
+function subs(el, h, hs) {
+  const keys = [["loc","Location"],["rooms","Rooms"],["value","Value"],["clean","Cleanliness"],["service","Service"],["sleep","Sleep quality"]];
+  const W = 420, L = 96, rh = 28, H = keys.length * rh + 24, X = v => L + (v - 3) / 2 * (W - L - 34);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sub-ratings">`;
+  [3, 3.5, 4, 4.5, 5].forEach(v => { s += `<line x1="${X(v)}" x2="${X(v)}" y1="0" y2="${H - 20}" stroke="#edebe9"/><text x="${X(v)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#605e5c">${v.toFixed(1)}</text>`; });
+  keys.forEach(([k, lab], i) => { const y = i * rh, avg = mean(hs.map(x => x[k]));
+    s += `<text x="${L - 8}" y="${y + 17}" text-anchor="end" font-size="11.5" fill="#252423">${lab}</text><rect x="${X(3)}" y="${y + 6}" width="${Math.max(0, X(h[k]) - X(3))}" height="15" fill="${h[k] < avg - 0.05 ? "var(--neg)" : "var(--pos)"}" data-tip="${lab}: ${f1(h[k])} (filter average ${f2(avg)})"></rect>`;
+    s += `<line x1="${X(avg)}" x2="${X(avg)}" y1="${y + 2}" y2="${y + 25}" stroke="#252423" stroke-width="2"></line><text x="${Math.max(X(h[k]), X(avg)) + 6}" y="${y + 17}" font-size="10.5" fill="#252423">${f1(h[k])}</text>`; });
+  el.innerHTML = s + "</svg>";
+}
+function hReviews(el, h) {
+  const rs = REVIEWS.filter(r => r.h === h.key);
+  el.innerHTML = `<table><thead><tr><th>Date</th><th>Rating</th><th>Praised</th><th>Criticised</th></tr></thead><tbody>` + rs.map(r =>
+    `<tr><td style="white-space:nowrap">${esc(r.d)}</td><td><span class="stars" aria-label="${r.r} stars">${"★".repeat(r.r)}<span style="color:#d2d0ce">${"★".repeat(5 - r.r)}</span></span></td><td>${r.p.map(t => `<span class="chip p">${esc(THEME[t])}</span>`).join("") || "–"}</td><td>${r.n.map(t => `<span class="chip n">${esc(THEME[t])}</span>`).join("") || "–"}</td></tr>`).join("") + "</tbody></table>";
+}
+function drivers(el, rs) {
+  const low = rs.filter(r => r.r <= 2), mid = rs.filter(r => r.r === 3 || r.r === 4);
+  const share = (g, t) => g.length ? g.filter(r => r.n.includes(t)).length / g.length : NaN;
+  document.getElementById("dk-ops").textContent = low.length ? pct(low.filter(r => r.n.some(t => OPS.includes(t))).length / low.length) : "–";
+  document.getElementById("dk-staff").textContent = pct(share(low, "Staff"));
+  document.getElementById("dk-staffmid").textContent = pct(share(mid, "Staff"));
+  document.getElementById("dk-room").textContent = pct(share(mid, "Room"));
+  if (!low.length || !mid.length) { el.innerHTML = '<p class="empty">Not enough reviews in the current filter</p>'; return; }
+  const items = TKEYS.filter(t => t !== "Location").map(t => ({t, a: share(low, t), b: share(mid, t)})).sort((x, y) => (y.a - y.b) - (x.a - x.b));
+  const W = 980, L = 150, rh = 24, H = items.length * rh + 26, mx = Math.max(0.2, ...items.map(d => Math.max(d.a, d.b))), X = v => L + v / mx * (W - L - 120);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Negative mentions in 1–2 star versus 3–4 star reviews">`;
+  [0, 0.25, 0.5, 0.75].filter(v => v <= mx).forEach(v => { s += `<line x1="${X(v)}" x2="${X(v)}" y1="0" y2="${H - 20}" stroke="#edebe9"/><text x="${X(v)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#605e5c">${Math.round(v * 100)}%</text>`; });
+  items.forEach((d, i) => { const y = i * rh + 12;
+    s += `<text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11.5" fill="#252423">${esc(THEME[d.t])}</text><line x1="${X(Math.min(d.a, d.b))}" x2="${X(Math.max(d.a, d.b))}" y1="${y}" y2="${y}" stroke="#c8c6c4" stroke-width="2"/>`;
+    s += `<circle cx="${X(d.b)}" cy="${y}" r="5.5" fill="#a19f9d" data-tip="${esc(THEME[d.t])}: ${pct(d.b)} of 3–4★ reviews"></circle><circle cx="${X(d.a)}" cy="${y}" r="5.5" fill="var(--neg)" data-tip="${esc(THEME[d.t])}: ${pct(d.a)} of 1–2★ reviews"></circle>`;
+    s += `<text x="${X(Math.max(d.a, d.b)) + 9}" y="${y + 4}" font-size="10.5" fill="#252423">${pct(d.a)} vs ${pct(d.b)}</text>`; });
+  el.innerHTML = s + "</svg>";
+}
+
+/* ---------- pages ---------- */
+function renderAll() {
+  const hs = fH(), rs = fR(hs);
+  document.getElementById("ov-scope").textContent = `${hs.length} hotels · ${rs.length} reviews in the current filter`;
+  document.getElementById("k-hotels").textContent = hs.length;
+  document.getElementById("k-reviews").textContent = rs.length;
+  const latest = mean(rs.map(r => r.r)), life = mean(hs.map(h => h.life));
+  document.getElementById("k-latest").textContent = f2(latest);
+  document.getElementById("k-life").textContent = f2(life);
+  const g = latest - life; const kg = document.getElementById("k-gap"); kg.textContent = isNaN(g) ? "" : `${sgn(g)} vs lifetime`; kg.className = "d " + (g < 0 ? "down" : "up");
+  document.getElementById("k-low").textContent = pct(rs.filter(r => r.r <= 2).length / rs.length);
+  document.getElementById("k-five").textContent = pct(rs.filter(r => r.r === 5).length / rs.length);
+  const c = counts(rs);
+  diverging(document.getElementById("v-themes"), TKEYS.map(t => ({label: THEME[t], pos: c.p[t], neg: c.n[t]})).sort((a, b) => (b.pos - b.neg) - (a.pos - a.neg)));
+  brandBar(document.getElementById("v-brandbar"), hs); dist(document.getElementById("v-dist"), rs); attn(document.getElementById("v-attn"), hs);
+  scorecard(document.getElementById("v-scorecard"), hs); heat(document.getElementById("v-heat"), hs);
+  scatter(document.getElementById("v-scatter"), hs); gapTable(document.getElementById("v-gaptable"), hs);
+  drivers(document.getElementById("v-drivers"), rs);
+  renderHotel(hs);
+}
+function renderHotel(hs) {
+  const sel = document.getElementById("hd-select");
+  if (!hs.length) { sel.innerHTML = ""; document.getElementById("hd-name").textContent = "Hotel drill-down"; ["v-subs","v-hthemes","v-hreviews"].forEach(id => document.getElementById(id).innerHTML = '<p class="empty">No hotels in the current filter</p>'); return; }
+  if (!state.hotel || !hs.some(h => h.key === state.hotel)) state.hotel = hs.slice().sort((a, b) => a.gap - b.gap)[0].key;
+  sel.innerHTML = hs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(h => `<option value="${esc(h.key)}"${h.key === state.hotel ? " selected" : ""}>${esc(h.name)}</option>`).join("");
+  const h = HK[state.hotel];
+  document.getElementById("hd-name").textContent = h.name;
+  document.getElementById("hd-meta").textContent = `${h.level} · ${h.city}, ${h.country} · ${h.segment}`;
+  document.getElementById("hd-link").innerHTML = `<a href="${esc(h.url)}" target="_blank" rel="noopener">Open on Tripadvisor</a>`;
+  document.getElementById("hk-latest").textContent = f1(h.latest);
+  const hg = document.getElementById("hk-gap"); hg.textContent = `${sgn(h.gap)} vs lifetime`; hg.className = "d " + (h.gap < 0 ? "down" : "up");
+  document.getElementById("hk-life").textContent = f1(h.life);
+  document.getElementById("hk-n").textContent = `${h.nrev.toLocaleString("en-GB")} lifetime reviews`;
+  document.getElementById("hk-low").textContent = `${h.nlow} of ${h.n}`;
+  subs(document.getElementById("v-subs"), h, hs);
+  const c = counts(REVIEWS.filter(r => r.h === h.key));
+  diverging(document.getElementById("v-hthemes"), TKEYS.map(t => ({label: THEME[t], pos: c.p[t], neg: c.n[t]})).filter(d => d.pos + d.neg > 0).sort((a, b) => (b.pos - b.neg) - (a.pos - a.neg)));
+  hReviews(document.getElementById("v-hreviews"), h);
+}
+function go(page) {
+  if (!PAGES.some(p => p[0] === page)) page = "overview";
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + page));
+  document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.page === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  window.scrollTo(0, 0);
+}
+function openHotel(key) { state.hotel = key; renderHotel(fH()); location.hash = "#hotel"; go("hotel"); }
+
+document.getElementById("tabs").innerHTML = PAGES.map(([k, l]) => `<a href="#${k}" data-page="${k}">${l}</a>`).join("");
+buildFilters();
+if (window.innerWidth < 980) document.getElementById("fdet").removeAttribute("open");
+document.getElementById("hd-select").addEventListener("change", e => { state.hotel = e.target.value; renderHotel(fH()); });
+document.addEventListener("click", e => { const t = e.target.closest("[data-hotel]"); if (t) openHotel(t.dataset.hotel); });
+document.addEventListener("keydown", e => { if (e.key === "Enter") { const t = e.target.closest && e.target.closest("tr[data-hotel]"); if (t) openHotel(t.dataset.hotel); } });
+const tip = document.getElementById("tip");
+document.addEventListener("mousemove", e => { const t = e.target.closest && e.target.closest("[data-tip]"); if (!t) { tip.style.display = "none"; return; }
+  tip.innerHTML = t.getAttribute("data-tip"); tip.style.display = "block";
+  const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, window.innerHeight - tip.offsetHeight - 8); tip.style.left = x + "px"; tip.style.top = y + "px"; });
+window.addEventListener("hashchange", () => go(location.hash.slice(1)));
+renderAll();
+go(location.hash.slice(1) || "overview");
+</script>
+</body>
+</html>
